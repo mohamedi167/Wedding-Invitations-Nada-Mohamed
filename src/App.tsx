@@ -10,10 +10,10 @@ import { WeddingInvitation } from './components/invitation/WeddingInvitation';
 import { AudioControlBar } from './components/invitation/AudioControlBar';
 import { weddingConfig } from './config/weddingConfig';
 
-type AppStage = 'intro' | 'envelope' | 'invitation';
+type AppStage = 'welcome' | 'intro' | 'envelope' | 'invitation';
 
 export default function App() {
-  const [stage, setStage] = useState<AppStage>('intro');
+  const [stage, setStage] = useState<AppStage>('welcome');
   const [replayKey, setReplayKey] = useState(0);
 
   // Built-in wedding audio soundtrack
@@ -62,6 +62,20 @@ export default function App() {
       document.body.style.overflowY = 'auto';
     };
   }, [stage]);
+
+  const [isOpening, setIsOpening] = useState(false);
+
+  // The tap on this button is what lets the browser play the music
+  const handleOpenInvitation = () => {
+    if (audioRef.current) audioRef.current.currentTime = 0;
+    tryStartAudio();
+    // Let the rubber bounce finish before the intro starts
+    setIsOpening(true);
+    window.setTimeout(() => {
+      setIsOpening(false);
+      setStage('intro');
+    }, 700);
+  };
 
   const handleToggleMute = () => {
     const nextMuted = !isMuted;
@@ -125,6 +139,40 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'auto' });
           }}
         />
+      )}
+
+      {/* Stage 0: welcome screen with a single glass button */}
+      {stage === 'welcome' && (
+        <div className="surface-burgundy fixed inset-0 z-[100] flex items-center justify-center px-6">
+          <style>{`
+            .glass-btn {
+              border: 1px solid rgba(255,255,255,.45);
+              background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.06));
+              -webkit-backdrop-filter: blur(14px);
+              backdrop-filter: blur(14px);
+              box-shadow: inset 0 1px 1px rgba(255,255,255,.65), inset 0 -10px 20px rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.4);
+              transition: transform .15s;
+              -webkit-tap-highlight-color: transparent;
+            }
+            .glass-btn:active { transform: scale(1.12, .84); }
+            .glass-btn.jelly { animation: jelly .7s both; }
+            @keyframes jelly {
+              0% { transform: scale(1.12, .84); }
+              30% { transform: scale(.86, 1.16); }
+              50% { transform: scale(1.08, .93); }
+              70% { transform: scale(.96, 1.04); }
+              100% { transform: scale(1); }
+            }
+          `}</style>
+          <button
+            type="button"
+            dir="ltr"
+            onClick={handleOpenInvitation}
+            className={`glass-btn cursor-pointer rounded-full px-10 py-5 text-2xl tracking-wide text-[#F8F5EF] ${isOpening ? 'jelly' : ''}`}
+          >
+            Open Invitation
+          </button>
+        </div>
       )}
 
       {/* Stage 1: 3D kinetic letter/number vinyl intro zooming straight into the hands & envelope */}
