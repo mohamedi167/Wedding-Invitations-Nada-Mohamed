@@ -40,12 +40,12 @@ export default function App() {
     }
     tryStartAudio();
 
-    const onFirstGesture = () => tryStartAudio();
-    window.addEventListener('pointerdown', onFirstGesture, { passive: true });
-    window.addEventListener('touchstart', onFirstGesture, { passive: true });
+    // Mobile browsers only allow sound on the *end* of a tap (touchend / pointerup / click)
+    const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+    const onGesture = () => tryStartAudio();
+    events.forEach((e) => window.addEventListener(e, onGesture, { capture: true, passive: true }));
     return () => {
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('touchstart', onFirstGesture);
+      events.forEach((e) => window.removeEventListener(e, onGesture, { capture: true }));
     };
   }, [tryStartAudio]);
 
