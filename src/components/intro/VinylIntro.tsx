@@ -93,7 +93,9 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    // Phone screens look much brighter, so use softer, more natural lighting there
+    const isPhone = window.innerWidth < 768;
+    renderer.toneMappingExposure = isPhone ? 0.82 : 1.0;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -138,10 +140,10 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
     pmremGenerator.dispose();
 
     // Warm orange top spotlight + deep petrol hemisphere fill
-    const hemiLight = new THREE.HemisphereLight('#ffd5a2', '#0a2f32', 1.2);
+    const hemiLight = new THREE.HemisphereLight('#ffd5a2', '#0a2f32', isPhone ? 0.8 : 1.2);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.SpotLight('#ffb265', 52, 32, Math.PI / 3, 0.65, 1.25);
+    const keyLight = new THREE.SpotLight('#ffb265', isPhone ? 30 : 44, 32, Math.PI / 3, 0.65, 1.25);
     keyLight.position.set(0.5, 9.0, 3.6);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
@@ -150,7 +152,7 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
     }
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#f4c472', 1.65);
+    const rimLight = new THREE.DirectionalLight('#f4c472', isPhone ? 1.1 : 1.65);
     rimLight.position.set(-4.5, 3.6, -5.0);
     scene.add(rimLight);
 
@@ -283,7 +285,7 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
     const heartMat = new THREE.MeshStandardMaterial({
       color: 0xffe9ad,
       emissive: 0xe69f3a,
-      emissiveIntensity: 1.05,
+      emissiveIntensity: window.innerWidth < 768 ? 0.5 : 0.85,
       metalness: 0.85,
       roughness: 0.16,
       transparent: true,
@@ -377,6 +379,8 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
       uMorph: { value: 0 },
       uScatter: { value: 0 },
       uOpacity: { value: 0.92 },
+      // Overlapping letters add up to glare, especially on small screens
+      uGlow: { value: isPhone ? 0.38 : 0.7 },
       uTime: { value: 0 },
       uPixelRatio: { value: Math.min(renderer.getPixelRatio(), 2) },
       uPointScale: { value: framing.fitScale > 1.05 ? THREE.MathUtils.clamp(framing.fitScale * 0.9, 1.0, 1.75) : 1.0 },
@@ -458,6 +462,7 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
         uniform sampler2D uAtlas;
         uniform float uGrid;
         uniform float uOpacity;
+        uniform float uGlow;
 
         varying vec3 vColor;
         varying float vGlyph;
@@ -475,7 +480,7 @@ export function VinylIntro({ onOpenComplete, onFirstTouch, replayKey }: VinylInt
           vec4 tex = texture2D(uAtlas, uv);
           if (tex.a < 0.08) discard;
 
-          gl_FragColor = vec4(vColor * 1.18, tex.a * vAlpha * uOpacity);
+          gl_FragColor = vec4(vColor * 0.95, tex.a * vAlpha * uOpacity * uGlow);
         }
       `,
     });
